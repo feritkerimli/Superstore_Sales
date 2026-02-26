@@ -1,0 +1,136 @@
+
+CREATE TABLE SALES(
+    ROW_ID SMALLINT PRIMARY KEY,
+	ORDER_ID CHAR(14) NOT NULL,
+	Order_Date	DATE NOT NULL,
+	Ship_Date	DATE NOT NULL,
+	Ship_Mode	VARCHAR(14) NOT NULL,
+	Customer_ID	CHAR(8) NOT NULL,
+	Customer_Name	VARCHAR(22) NOT NULL,
+	Segment VARCHAR(11) NOT NULL,
+	Country CHAR(13) NOT NULL,
+	City	VARCHAR(17) NOT NULL,
+	State  VARCHAR(20) NOT NULL,
+	Postal_Code INT,
+	Region  VARCHAR(7) NOT NULL,
+	Product_ID	CHAR(15) NOT NULL,
+	Category  VARCHAR(15) NOT NULL,
+	Sub_Category VARCHAR(11) NOT NULL,
+	Product_Name  VARCHAR(127) NOT NULL,
+	Sales NUMERIC(7,2) NOT NULL
+);
+
+-- in terminal
+-- 1) CONNECT TO DB
+-- psql -U postgres -d SUPERSTORE_SALES -h localhost
+-- 2) CHANGE DATESTYLE BECAUSE THERE IS DIFFERENCE CSV AND PSQL. (IN CSV DD/MM/YYYY IN PSQL YYYY-MM-DD)
+-- -- IT AUTOCORRECT ITSELF IN TABLE SO DON'T WORRY ABOUT IT.
+-- SET datestyle = 'DMY'; 
+-- 3) COPY THE DATA FROM CSV FILE
+-- \copy SALES FROM '/home/farid-karimli/farid/Projects/Superstore_Sales/train.csv' DELIMITER ',' CSV HEADER;
+
+SELECT * FROM SALES
+LIMIT 5;
+
+
+
+
+-- Monthly sales trend 
+SELECT TO_CHAR(Order_Date,'Mon-YYYY') AS Months ,SUM(Sales) 
+FROM SALES
+GROUP BY Months,DATE_TRUNC('month', Order_Date)
+ORDER BY DATE_TRUNC('month', Order_Date);
+
+
+-- MOST SELLED CATEGORY
+SELECT Category, SUM(SALES)
+FROM SALES
+GROUP BY Category
+ORDER BY SUM(SALES) DESC
+LIMIT 1;
+
+-- TOP 10 CUSTOMER
+
+SELECT Customer_Name, SUM(SALES)
+FROM SALES
+GROUP BY Customer_Name
+ORDER BY SUM(SALES) DESC
+LIMIT 10;
+
+
+-- SALES BY STATE
+SELECT State, SUM(SALES)
+FROM SALES
+GROUP BY State
+ORDER BY SUM(SALES) DESC;
+
+-- PERCENTAGE OF SALES BY SEGMENT
+WITH Sum_Sales AS
+(
+    SELECT SUM(Sales) AS Total_Sales FROM SALES
+)
+SELECT s.Segment , ROUND(SUM(s.Sales/ss.Total_Sales*100),2)
+FROM SALES AS s, Sum_Sales AS ss
+GROUP BY s.Segment;
+
+
+-- CREATING VIEWS FOR DASHBOARD
+-- 1
+CREATE VIEW Monthly_Sales_Trend AS
+(
+SELECT TO_CHAR(Order_Date,'Mon-YYYY') AS Months ,SUM(Sales) 
+FROM SALES
+GROUP BY Months,DATE_TRUNC('month', Order_Date)
+ORDER BY DATE_TRUNC('month', Order_Date)
+);
+
+SELECT * FROM Monthly_Sales_Trend
+
+-- 2
+CREATE VIEW Most_Selled_Category AS
+(
+SELECT Category, SUM(SALES)
+FROM SALES
+GROUP BY Category
+ORDER BY SUM(SALES) DESC
+LIMIT 1
+);
+
+SELECT * FROM Most_Selled_Category;
+
+-- 3
+CREATE VIEW TOP_10_Customers AS 
+(
+SELECT Customer_Name, SUM(SALES)
+FROM SALES
+GROUP BY Customer_Name
+ORDER BY SUM(SALES) DESC
+LIMIT 10
+);
+
+SELECT * FROM TOP_10_Customers;
+
+-- 4
+CREATE VIEW Sales_By_State AS
+(
+SELECT State, SUM(SALES)
+FROM SALES
+GROUP BY State
+ORDER BY SUM(SALES) DESC
+);
+
+SELECT * FROM Sales_By_State;
+
+-- 5
+CREATE VIEW Percentage_Of_Sales_By_Segment AS
+(
+WITH Sum_Sales AS
+(
+    SELECT SUM(Sales) AS Total_Sales FROM SALES
+)
+SELECT s.Segment , ROUND(SUM(s.Sales/ss.Total_Sales*100),2)
+FROM SALES AS s, Sum_Sales AS ss
+GROUP BY s.Segment
+);
+
+SELECT * FROM Percentage_Of_Sales_By_Segment;
